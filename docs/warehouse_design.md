@@ -51,11 +51,16 @@ and be open to many countries, so those cannot be single columns.
 **Reason:** A job should count once, however long it stays open. With option B, a job open for
 30 days becomes 30 rows, so its skills and salary would be counted 30 times by mistake.
 
-**What we still keep:** `first_seen_at` and `last_seen_at`. Jobs open on a given day are the jobs
-first seen on or before that day and last seen on or after it.
+**What this cannot tell us:** how many jobs are open on a given day. The collector reads the
+newest posts, so an older job can still be open without being seen again. `last_seen_at` says when
+we last saw a post, not when the job closed. The dashboard counts **new jobs per week**, by the
+date they were posted.
 
 ## Rules for cleaning
 
-- Salary: compare only after converting to USD per year. `0` means "not given", not free work.
+- Salary: compare only after converting to USD per year. Real posts mix yearly, monthly and hourly
+  pay, in USD, EUR, GBP, CAD, BRL, PHP and VND. `0` means "not given", not free work.
+- Role: label it from the title, because the job board search also returns many other jobs.
+- RemoteOK text has broken characters (`â` where an apostrophe or dash should be). Repair them.
 - Empty `locationRestrictions` on Himalayas means worldwide, not unknown.
 - The same job on two boards is kept as two rows for now, and marked as a possible duplicate.

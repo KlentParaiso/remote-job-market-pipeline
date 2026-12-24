@@ -55,25 +55,28 @@ def run_source(connection, source, session):
     run_id = load.start_run(connection, source)
     try:
         postings, rejected = collect(source, session)
-        new = load.save_postings(connection, run_id, postings)
+        new, edited = load.save_postings(connection, run_id, postings)
     except (SourceError, psycopg.Error) as error:
         connection.rollback()
         message = str(error)[:500]
         load.finish_run(connection, run_id, "failed", error=message)
         return {"source": source, "status": "failed", "error": message}
-    load.finish_run(connection, run_id, "success", len(postings), rejected, new)
+    load.finish_run(connection, run_id, "success", len(postings), rejected, new, edited)
     return {"source": source, "status": "success", "fetched": len(postings),
-            "rejected": rejected, "new": new}
+            "rejected": rejected, "new": new, "edited": edited}
 
 
 def report(results):
-    lines = ["| Source | Status | Collected | Rejected | New or edited |", "|---|---|---|---|---|"]
+    lines = ["| Source | Status | Collected | Rejected | New | Edited |", "|---|---|---|---|---|---|"]
     for r in results:
         lines.append(f"| {r['source']} | {r['status']} | {r.get('fetched', '-')} "
-                     f"| {r.get('rejected', '-')} | {r.get('new', '-')} |")
+                     f"| {r.get('rejected', '-')} | {r.get('new', '-')} | {r.get('edited', '-')} |")
     for r in results:
         if r["status"] == "failed":
             lines += ["", f"**{r['source']} failed:** {r['error']}"]
+        elif r["edited"] > r["fetched"] / 2:
+            lines += ["", f"**Check {r['source']}:** most of its posts look edited. "
+                          "Something in them may change on every download."]
     text = "\n".join(lines)
     print(text)
     summary_file = os.environ.get("GITHUB_STEP_SUMMARY")

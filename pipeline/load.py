@@ -42,21 +42,22 @@ def start_run(connection, source):
     return row[0]
 
 
-def finish_run(connection, run_id, status, fetched=None, rejected=None, new=None, error=None):
+def finish_run(connection, run_id, status, fetched=None, rejected=None, new=None, edited=None,
+               error=None):
     connection.execute(
         """
         update ops.pipeline_run
            set finished_at = clock_timestamp(), status = %s, rows_fetched = %s,
-               rows_rejected = %s, rows_new = %s, error = %s
+               rows_rejected = %s, rows_new = %s, rows_edited = %s, error = %s
          where run_id = %s
         """,
-        (status, fetched, rejected, new, error, run_id),
+        (status, fetched, rejected, new, edited, error, run_id),
     )
     connection.commit()
 
 
 def save_postings(connection, run_id, postings):
-    """Save all posts or none. Returns how many were new or edited."""
+    """Save all posts or none. Returns (new posts, edited posts)."""
     rows = []
     for posting in postings:
         payload = remove_null_characters(posting.payload)
@@ -78,7 +79,20 @@ def save_postings(connection, run_id, postings):
                 """,
                 rows,
             )
-        new = connection.execute(
-            "select count(*) from raw.job_posting where first_run_id = %s", (run_id,)
-        ).fetchone()[0]
-    return new
+        # Rows added by this run: did we already know the job? Then it was edited.
+        return connection.execute(
+            """
+            select count(*) filter (where not known), count(*) filter (where known)
+            from (
+                select exists (
+                    select 1 from raw.job_posting older
+                    where older.source = added.source
+                      and older.source_job_id = added.source_job_id
+                      and older.first_run_id < added.first_run_id
+                ) as known
+                from raw.job_posting added
+                where added.first_run_id = %s
+            ) rows_added
+            """,
+            (run_id,),
+        ).fetchone()

@@ -1,5 +1,6 @@
 """EXTRACT: ask each job board for its newest posts."""
 
+import re
 import time
 from dataclasses import dataclass
 
@@ -19,9 +20,20 @@ SEARCH_TERMS = [
     "automation specialist",
     "ecommerce operations",
 ]
-MAX_PAGES_PER_TERM = 3      # 20 posts a page
+DAYS_BACK = 2               # read the last 2 days, so a late or missed run is covered
+MAX_PAGES_PER_TERM = 10     # 20 posts a page
 SECONDS_BETWEEN_CALLS = 2   # be polite: these APIs are free
 MAX_ATTEMPTS = 4
+
+# RemoteOK ends every description with a note for applicants:
+#   "Please mention the word **HELPED** and tag ABC123== when applying to show ..."
+# The tag holds the IP address of the computer that downloaded the post. It changes on
+# every run, so every post looked edited every day. It says nothing about the job.
+APPLICANT_NOTE = re.compile(
+    r"(?:<br\s*/?>\s*)*Please mention the word \*\*[^*]+\*\* and tag \S+ when applying"
+    r".*?see they.re human\.?",
+    re.DOTALL,
+)
 
 
 class SourceError(Exception):
@@ -61,8 +73,16 @@ def get_json(session, url, params=None):
     raise SourceError(f"{url} failed {MAX_ATTEMPTS} times ({problem})")
 
 
+def is_last_page(jobs, oldest_wanted):
+    """True when a page is empty, or when it already reaches posts older than we want."""
+    dates = [job["pubDate"] for job in jobs
+             if isinstance(job, dict) and isinstance(job.get("pubDate"), (int, float))]
+    return not dates or dates[-1] < oldest_wanted
+
+
 def fetch_himalayas(session):
-    """Search each role, newest first. https://himalayas.app/api"""
+    """Search each role, newest first, DAYS_BACK days back. https://himalayas.app/api"""
+    oldest_wanted = time.time() - DAYS_BACK * 24 * 60 * 60
     jobs = []
     for term in SEARCH_TERMS:
         for page in range(1, MAX_PAGES_PER_TERM + 1):
@@ -73,10 +93,12 @@ def fetch_himalayas(session):
             )
             if not isinstance(data, dict) or not isinstance(data.get("jobs"), list):
                 raise SourceError("himalayas changed its format: no 'jobs' list")
-            if not data["jobs"]:
-                break  # an empty page means there are no more results
             jobs.extend(data["jobs"])
             time.sleep(SECONDS_BETWEEN_CALLS)
+            if is_last_page(data["jobs"], oldest_wanted):
+                break
+        else:  # the loop used all its pages without reaching the last one
+            print(f"himalayas: '{term}' has more new posts than {MAX_PAGES_PER_TERM} pages")
     return jobs
 
 
@@ -86,7 +108,11 @@ def fetch_remoteok(session):
     if not isinstance(data, list):
         raise SourceError("remoteok changed its format: expected a list")
     # The first element is their legal notice, not a job.
-    return [item for item in data if not (isinstance(item, dict) and "legal" in item)]
+    jobs = [item for item in data if not (isinstance(item, dict) and "legal" in item)]
+    for job in jobs:
+        if isinstance(job, dict) and isinstance(job.get("description"), str):
+            job["description"] = APPLICANT_NOTE.sub("", job["description"])
+    return jobs
 
 
 # source -> (download function, id field, fields every post must have)
