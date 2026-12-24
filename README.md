@@ -1,0 +1,75 @@
+# Remote Job Market Data Pipeline
+
+Collects remote job posts every day, stores them in PostgreSQL, and prepares them for
+analysis: which skills are in demand, what they pay, and where people can work from.
+
+```mermaid
+flowchart LR
+    A[Himalayas API] --> C[Python collector]
+    B[RemoteOK API] --> C
+    C --> D[(raw)]
+    D --> E[(clean)]
+    E --> F[(warehouse)]
+    F --> G[Power BI]
+    H[GitHub Actions, daily] -.-> C
+```
+
+| Part | Status |
+|---|---|
+| 1. Collect and store raw data | Built |
+| 2. Clean the data | Next |
+| 3. Star schema warehouse ([design](docs/warehouse_design.md)) | Designing |
+| 4. Power BI dashboard | Planned |
+
+## What Part 1 handles
+
+- **Running twice is safe.** The same post is never saved twice.
+- **Edited posts keep their history.** A changed salary creates a new version.
+- **Bad posts are rejected and counted**, for example a post without a title.
+- **One job board failing does not stop the other.** The run is still marked as failed.
+- **A changed or empty feed stops that source** instead of quietly saving nothing.
+- **Every run is logged** in `ops.pipeline_run`.
+
+## Set up
+
+1. **Database.** Create a free project on [Supabase](https://supabase.com). Use only letters
+   and numbers in the database password, because symbols can break the connection string.
+2. **Code.** Put these files in a GitHub repository.
+3. **Secret.** In Supabase, click **Connect** and copy the **Session pooler** string. Replace
+   `[YOUR-PASSWORD]` with your password. In GitHub, go to **Settings > Secrets and variables >
+   Actions > New repository secret**, name it `DATABASE_URL`, and paste the string.
+4. **Run.** Open **Actions > Daily collection > Run workflow**.
+
+It then runs every day at about 7:17 AM Philippine time. GitHub turns schedules off after
+60 days without any activity in a public repository; you can turn it back on in the Actions tab.
+
+Check the result in the Supabase SQL editor:
+
+```sql
+select source, status, rows_fetched, rows_new, started_at
+from ops.pipeline_run
+order by run_id desc;
+```
+
+## Run it on your computer (optional)
+
+```
+pip install -r requirements.txt
+python -m pipeline.run --dry-run
+```
+
+`--dry-run` shows what the job boards return and saves nothing.
+
+## Limits of this data
+
+- It follows the roles listed in `pipeline/sources.py`, not the whole remote job market.
+- RemoteOK shares only its newest posts, so a missed week cannot be recovered.
+- Most posts do not give a salary, so pay results come from a smaller group of jobs.
+
+## Data sources and rules
+
+Job data comes from [Himalayas](https://himalayas.app) and [Remote OK](https://remoteok.com).
+This project publishes totals and trends, not the job posts themselves. Raw posts stay in a
+private database and are never added to this repository. Himalayas asks that jobs are removed
+once they expire, so Part 2 will delete the text of expired posts and keep only the facts
+needed for statistics.
