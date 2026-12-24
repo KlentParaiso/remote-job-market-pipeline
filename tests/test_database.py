@@ -7,7 +7,8 @@ import pytest
 
 from pipeline import load, run
 from pipeline.sources import Posting, SourceError
-from tests.test_sources import himalayas_job, remoteok_job
+from tests.test_sources import (FakeResponse, FakeSession, applicant_note, himalayas_job,
+                                remoteok_job)
 
 URL = os.environ.get("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL is not set")
@@ -24,9 +25,9 @@ def db():
 def save(db, *jobs):
     run_id = load.start_run(db, "himalayas")
     postings = [Posting("himalayas", job["guid"], job) for job in jobs]
-    new = load.save_postings(db, run_id, postings)
+    new_and_edited = load.save_postings(db, run_id, postings)
     db.commit()
-    return new
+    return new_and_edited
 
 
 def count(db, table="raw.job_posting"):
@@ -35,21 +36,40 @@ def count(db, table="raw.job_posting"):
 
 def test_running_twice_adds_nothing(db):
     jobs = [himalayas_job(n) for n in range(50)]
-    assert save(db, *jobs) == 50
-    assert save(db, *jobs) == 0
+    assert save(db, *jobs) == (50, 0)
+    assert save(db, *jobs) == (0, 0)
     assert count(db) == 50
     assert db.execute("select bool_and(last_seen_at > first_seen_at) from raw.job_posting").fetchone()[0]
 
 
-def test_an_edited_post_keeps_both_versions(db):
+def test_an_edited_post_keeps_both_versions_and_is_not_counted_as_new(db):
     save(db, himalayas_job(1))
-    assert save(db, himalayas_job(1, minSalary=40000)) == 1
-    assert count(db) == 2
+    assert save(db, himalayas_job(1, minSalary=40000), himalayas_job(2)) == (1, 1)
+    assert count(db) == 3
+
+
+def test_downloading_remoteok_again_does_not_look_like_an_edit(db):
+    """Real bug: every run gets a new tag in the note, so all 100 posts looked edited."""
+    results = []
+    for tag in ("RNTcuMC4wLjE=", "RMjAuMC4wLjE="):
+        body = [remoteok_job(n, description="SQL" + applicant_note(tag)) for n in range(100)]
+        results.append(run.run_source(db, "remoteok", FakeSession(FakeResponse(body))))
+    assert [(r["new"], r["edited"]) for r in results] == [(100, 0), (0, 0)]
+    assert db.execute("select rows_new, rows_edited from ops.pipeline_run order by run_id"
+                      ).fetchall() == [(100, 0), (0, 0)]
+
+
+def test_the_report_warns_when_most_posts_look_edited(capsys):
+    result = {"source": "remoteok", "status": "success", "fetched": 100, "rejected": 0, "new": 3}
+    run.report([{**result, "edited": 50}])
+    assert "Check remoteok" not in capsys.readouterr().out
+    run.report([{**result, "edited": 97}])
+    assert "Check remoteok" in capsys.readouterr().out
 
 
 def test_a_new_logo_or_expiry_date_is_not_an_edit(db):
     save(db, himalayas_job(1))
-    assert save(db, himalayas_job(1, companyLogo="new.png", expiryDate=1900000000)) == 0
+    assert save(db, himalayas_job(1, companyLogo="new.png", expiryDate=1900000000)) == (0, 0)
     assert db.execute("select payload->>'expiryDate' from raw.job_posting").fetchone()[0] == "1900000000"
 
 
@@ -59,10 +79,13 @@ def test_odd_characters_are_stored(db):
         == "Data Analyst ₱ 日本 'quote'"
 
 
-def test_creating_tables_again_keeps_the_data(db):
+def test_an_older_database_is_upgraded_and_keeps_its_data(db):
     save(db, himalayas_job(1))
+    db.execute("alter table ops.pipeline_run drop column rows_edited")  # as it was on day 1
     load.create_tables(db)
-    assert count(db) == 1
+    assert save(db, himalayas_job(1)) == (0, 0) and count(db) == 1
+    load.finish_run(db, 1, "success", 1, 0, 1, 0)
+    assert db.execute("select rows_edited from ops.pipeline_run where run_id = 1").fetchone()[0] == 0
 
 
 def test_one_source_failing_does_not_stop_the_other(db, monkeypatch, tmp_path, capsys):
@@ -77,10 +100,10 @@ def test_one_source_failing_does_not_stop_the_other(db, monkeypatch, tmp_path, c
     monkeypatch.setenv("DATABASE_URL", URL)
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
     assert run.main() == 1  # so GitHub marks the run as failed
-    log = db.execute("select source, status, rows_fetched, rows_rejected, rows_new, error "
-                     "from ops.pipeline_run order by run_id").fetchall()
-    assert log == [("himalayas", "failed", None, None, None, "himalayas returned 0 jobs"),
-                   ("remoteok", "success", 1, 2, 1, None)]
+    log = db.execute("select source, status, rows_fetched, rows_rejected, rows_new, rows_edited, "
+                     "error from ops.pipeline_run order by run_id").fetchall()
+    assert log == [("himalayas", "failed", None, None, None, None, "himalayas returned 0 jobs"),
+                   ("remoteok", "success", 1, 2, 1, 0, None)]
     assert "himalayas returned 0 jobs" in summary.read_text()
 
 

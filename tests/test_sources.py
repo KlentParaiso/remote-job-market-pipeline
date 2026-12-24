@@ -1,9 +1,15 @@
 """The job boards are faked here, so these tests need no internet."""
 
+import time
+
 import pytest
 
 from pipeline import sources
 from pipeline.sources import SourceError, collect
+
+
+def days_ago(days):
+    return int(time.time() - days * 24 * 60 * 60)
 
 
 def himalayas_job(number, **changes):
@@ -12,7 +18,7 @@ def himalayas_job(number, **changes):
            "minSalary": None, "maxSalary": None, "salaryPeriod": "annual", "currency": "USD",
            "seniority": ["Junior"], "locationRestrictions": ["Philippines"],
            "timezoneRestrictions": [8], "categories": ["Data Analyst"],
-           "description": "<p>SQL and Python</p>", "pubDate": 1798000000,
+           "description": "<p>SQL and Python</p>", "pubDate": days_ago(0),
            "expiryDate": 1800000000, "applicationLink": "https://himalayas.app/x"}
     return {**job, **changes}
 
@@ -22,6 +28,14 @@ def remoteok_job(number, **changes):
            "company": "Acme", "position": "Data Engineer", "tags": ["python"], "location": "",
            "salary_min": 0, "salary_max": 0, "description": "x", "url": "https://remoteok.com/x"}
     return {**job, **changes}
+
+
+def applicant_note(tag):
+    """The note RemoteOK adds to every description, as seen in the first real run."""
+    return (f"<br/><br/>Please mention the word **HELPED** and tag {tag} when applying to show "
+            f"you read the job post completely (#{tag}). This is a beta feature to avoid spam "
+            "applicants. Companies can search these words to find applicants that read this and "
+            "see they're human.")
 
 
 class FakeResponse:
@@ -64,10 +78,37 @@ def test_same_job_found_by_two_searches_is_kept_once():
     assert len(postings) == 1 and rejected == 0
 
 
-def test_himalayas_stops_at_the_page_limit():
+def test_himalayas_reads_pages_until_it_reaches_older_posts(monkeypatch):
+    monkeypatch.setattr(sources, "SEARCH_TERMS", ["data analyst"])
+    session = FakeSession(
+        FakeResponse({"jobs": [himalayas_job(1, pubDate=days_ago(30)),  # an old post pinned on top
+                               himalayas_job(2)]}),
+        FakeResponse({"jobs": [himalayas_job(3), himalayas_job(4, pubDate=days_ago(5))]}),
+        then=FakeResponse({"jobs": [himalayas_job(5, pubDate=days_ago(6))]}))
+    postings, _ = collect("himalayas", session)
+    assert [call["page"] for call in session.calls] == [1, 2]
+    assert len(postings) == 4
+
+
+def test_himalayas_stops_at_the_page_limit_and_says_so(monkeypatch, capsys):
+    monkeypatch.setattr(sources, "SEARCH_TERMS", ["data analyst"])
     session = FakeSession(then=FakeResponse({"jobs": [himalayas_job(1)]}))
     collect("himalayas", session)
-    assert len(session.calls) == len(sources.SEARCH_TERMS) * sources.MAX_PAGES_PER_TERM
+    assert len(session.calls) == sources.MAX_PAGES_PER_TERM
+    assert "'data analyst' has more new posts" in capsys.readouterr().out
+
+
+def test_remoteok_applicant_note_is_removed_and_the_rest_is_kept():
+    text = "<p>Build pipelines.</p>"
+    downloads = []
+    for tag in ("RNTcuMC4wLjE=", "RMjAuMC4wLjE="):  # a new tag on every download
+        body = [remoteok_job(1, description=text + applicant_note(tag) + "<p>Apply by May.</p>"),
+                remoteok_job(2, description="Please mention the word count of your essay."),
+                remoteok_job(3, description=None)]
+        postings, _ = collect("remoteok", FakeSession(FakeResponse(body)))
+        downloads.append([p.payload["description"] for p in postings])
+    assert downloads[0] == downloads[1] == [
+        text + "<p>Apply by May.</p>", "Please mention the word count of your essay.", None]
 
 
 def test_remoteok_legal_notice_is_not_a_job():
