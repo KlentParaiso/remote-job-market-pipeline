@@ -2,7 +2,7 @@
 -- Safe to run every day: "if not exists" means nothing is rebuilt or lost.
 
 create schema if not exists ops;   -- the pipeline's own diary
-create schema if not exists raw;   -- job posts, as the job boards sent them
+create schema if not exists raw;   -- job posts, as the job boards sent them (minus RemoteOK's note)
 
 -- One row per job board, per run. Answers "did it work today?"
 create table if not exists ops.pipeline_run (
@@ -14,7 +14,7 @@ create table if not exists ops.pipeline_run (
                   check (status in ('running', 'success', 'failed')),
     rows_fetched  integer,    -- usable posts received today
     rows_rejected integer,    -- posts missing a field we depend on
-    rows_new      integer,    -- posts we did not have, or that were edited
+    rows_new      integer,    -- posts we did not have yet
     error         text
 );
 
