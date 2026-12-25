@@ -18,8 +18,8 @@ flowchart LR
 |---|---|
 | 1. Collect and store raw data | Running daily since December 25, 2026 |
 | 2. Clean the data | Running daily since December 25, 2026 |
-| 3. Star schema warehouse ([design](docs/warehouse_design.md)) | Next |
-| 4. Power BI dashboard | Planned |
+| 3. Star schema warehouse ([design](docs/warehouse_design.md)) | Running daily since December 25, 2026 |
+| 4. Power BI dashboard | Next |
 
 ## What Part 1 handles
 
@@ -75,6 +75,35 @@ Real posts are messy, so some rules exist because of posts we really found:
 **Quality checks** run after every cleaning: `select * from clean.data_check;`. A serious problem
 makes the run fail, so GitHub sends an email. If a cleaning step fails, yesterday's tables stay.
 
+## What Part 3 does
+
+After the cleaning, four SQL steps (`warehouse/`) arrange the jobs in a star schema: one table with the
+jobs, and tables around it for companies, roles, dates, skills and places.
+
+```mermaid
+flowchart LR
+    C[dim_company] --- F[(fact_job_posting)]
+    R[dim_role] --- F
+    D[dim_date] --- F
+    F --- BS[bridge_job_skill] --- S[dim_skill]
+    F --- BL[bridge_job_location] --- L[dim_location]
+```
+
+It answers four questions. Each has its own query in [`questions/`](questions):
+
+1. Which skills are asked for most, and is that changing?
+2. Which roles and skills pay more?
+3. How many jobs are open to people in the Philippines?
+4. Which companies keep hiring?
+
+The [design page](docs/warehouse_design.md) explains the choices. The most important ones:
+
+- **One row is one job post**, so a job never counts twice because it stays open longer.
+- **Only full weeks are compared.** The first weeks were only partly collected, and would look like growth
+  that never happened.
+- **No job titles or links**, so a dashboard built on it shows totals and not the job boards' posts.
+- **It must match the clean tables.** Any difference makes the run fail: `select * from warehouse.data_check;`
+
 ## Set up
 
 1. **Database.** Create a free project on [Supabase](https://supabase.com). Use only letters
@@ -90,10 +119,11 @@ late: the first one started at 11:03 AM. That is fine, because each run reads ba
 turns schedules off after 60 days without any activity in a public repository; you can turn it back
 on in the Actions tab.
 
-Look at the result in the Supabase SQL editor:
+Paste any query from `questions/` in the Supabase SQL editor to see the answer. To see the jobs
+themselves:
 
 ```sql
-select title, company, salary_min_usd_year, salary_max_usd_year, posted_at
+select title, company, salary_min_usd_year, salary_max_usd_year, posted_at, url
 from clean.job
 where role = 'Data Analyst' and open_to_philippines
 order by posted_at desc;
@@ -121,6 +151,8 @@ python -m pipeline.run --dry-run
 - In the first run, 42% of posts gave a salary, so pay results come from a smaller group of jobs.
 - Hourly pay is turned into a full-time year (2,080 hours), also for part-time jobs.
 - A skill counts when the post mentions it, even if it is only nice to have.
+- `open_to_philippines` comes from the place the job board gives. The post itself can say something else,
+  so read it before you apply.
 - Exchange rates do not update by themselves. `rules/currency.csv` says which day they are from.
 
 ## Data sources and rules
