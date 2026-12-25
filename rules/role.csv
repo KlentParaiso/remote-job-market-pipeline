@@ -1,0 +1,11 @@
+priority,role,is_target,include,exclude
+1,Analytics Engineer,true,analytics engineer|analytics cloud engineer|de analytics,
+2,Data Engineer,true,data engineer|engenheir.* de dados|arquiteto de dados|data architect|big ?data developer|\mETL\M|database developer|data platform.*engineer|engineer.*data platform|data migration engineer,
+3,Data Scientist,true,data scientist|cientista de dados|machine learning scientist,
+4,Automation,true,automation|automa..o|\mRPA\M|workflow implementation,\mQA\M|\mtest|network|security|techniker
+5,AI / ML Engineer,true,"machine learning|\mML\M|MLOps|computer vision|\mAI\M(\W+\w+){0,3}\W+(engineer|developer|architect|builder)|\mAI technical lead|\mAI (platform|engineering|infrastructure|applications|evals|inference)|de IA\M",trainer|evaluat|\miOS\M|relations|customer|sales
+6,Business Intelligence,true,business intelligence|\mBI\M|tableau|data visuali.ation|reporting (specialist|analyst|developer),
+7,Data Analyst,true,data analyst|data (and|&) analytics|analista de dados|data analytics|analytics (associate|consultant|manager|analyst|lead)|data specialist|data and reporting|data associate|database analyst,
+8,E-commerce,true,e ?- ?commerce|ecommerce|amazon|shopify|marketplace|tik ?tok|e-?bay|webshop|walmart,amazon connect
+9,Other Analyst,false,analyst|analista,analyst relations
+99,Other,false,.,
