@@ -14,7 +14,7 @@ PostgreSQL,Database,\mPostgres(QL)?\M
 MySQL,Database,\mMySQL\M
 SQL Server,Database,\m(SQL Server|MS ?SQL)\M
 MongoDB,Database,\mMongoDB\M
-Oracle,Database,\mOracle\M
+Oracle,Database,"\mOracle (Database|DB|SQL|Cloud|ERP|Fusion|EBS|Financials)\M|\mPL/SQL\M|(SQL Server|Postgres(QL)?|MySQL|SAP)\W{1,4}(\w{1,3} )?Oracle\M|\mOracle\W{1,4}(\w{1,3} )?(SQL Server|Postgres(QL)?|MySQL|SAP|NetSuite)\M"
 Snowflake,Data warehouse,\mSnowflake\M
 BigQuery,Data warehouse,\mBig ?Query\M
 Redshift,Data warehouse,\mRedshift\M
@@ -75,7 +75,7 @@ RPA,Automation,\mRPA\M|robotic process automation
 Amazon Seller / Vendor Central,E-commerce,\m(Seller|Vendor) Central\M
 Shopify,E-commerce,\mShopify\M
 Walmart Marketplace,E-commerce,\mWalmart (Marketplace|Seller)
-eBay,E-commerce,\meBay\M
+eBay,E-commerce,"\meBay\M[^.]{0,40}(Walmart|Shopify|Etsy|listing|seller|store|account|webshop)|(Walmart|Shopify|Etsy|channel)[^.]{0,40}\meBay\M"
 TikTok Shop,E-commerce,\mTik ?Tok Shop\M
 WooCommerce / Magento,E-commerce,\m(WooCommerce|Magento|Adobe Commerce)\M
 Product listings,E-commerce,\mproduct listings?\M|listing optimi.ation

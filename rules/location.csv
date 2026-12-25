@@ -1,10 +1,10 @@
 remoteok_text,location,open_to_philippines
 Worldwide,Anywhere,true
-All Locations,Anywhere,true
+All Locations,All Locations,
 Anywhere,Anywhere,true
 Philippines,Philippines,true
-Asia,Asia,true
-APAC,Asia Pacific,true
+Asia,Asia,
+APAC,Asia Pacific,
 US Only,United States,false
 U.S.,United States,false
 USA,United States,false
