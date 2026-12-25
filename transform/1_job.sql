@@ -93,7 +93,7 @@ cross join lateral (    -- the first rule that matches the title decides the rol
     where title ~* include and (exclude is null or title !~* exclude)
     order by priority limit 1
 ) rule
-where posted_at is not null
+where posted_at between '2020-01-01' and now() + interval '1 day'   -- any other date is a mistake
 on conflict (source, source_job_id) do update
 set title = excluded.title, company = excluded.company, role = excluded.role,
     is_target_role = excluded.is_target_role, seniority = excluded.seniority,
