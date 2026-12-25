@@ -3,6 +3,11 @@
 Collects remote job posts every day, stores them in PostgreSQL, and prepares them for
 analysis: which skills are in demand, what they pay, and where people can work from.
 
+[![The dashboard: 5 of 202 jobs are open to people in the Philippines](dashboard/overview.png)](dashboard)
+
+*December 25, 2026: only 5 of 202 data, AI, automation and e-commerce jobs were clearly open to people in the
+Philippines. [See all four pages](dashboard).*
+
 ```mermaid
 flowchart LR
     A[Himalayas API] --> C[Python collector]
@@ -19,7 +24,7 @@ flowchart LR
 | 1. Collect and store raw data | Running daily since December 25, 2026 |
 | 2. Clean the data | Running daily since December 25, 2026 |
 | 3. Star schema warehouse ([design](docs/warehouse_design.md)) | Running daily since December 25, 2026 |
-| 4. Power BI dashboard | Next |
+| 4. Power BI dashboard ([pages and design](dashboard)) | Done. Refresh it in Power BI for new numbers. |
 
 ## What Part 1 handles
 
@@ -104,6 +109,12 @@ The [design page](docs/warehouse_design.md) explains the choices. The most impor
 - **No job titles or links**, so a dashboard built on it shows totals and not the job boards' posts.
 - **It must match the clean tables.** Any difference makes the run fail: `select * from warehouse.data_check;`
 
+## What Part 4 does
+
+A Power BI dashboard reads the warehouse and shows the answers on four pages: Overview, Skills, Pay and
+Who's hiring. It connects with a read-only login that sees only the warehouse. The
+[dashboard page](dashboard) has the pictures, the design choices, and the steps to open it.
+
 ## Set up
 
 1. **Database.** Create a free project on [Supabase](https://supabase.com). Use only letters
@@ -149,8 +160,8 @@ python -m pipeline.run --dry-run
   still be open without being seen again.
 - RemoteOK shares only its newest 100 posts, so a missed week cannot be recovered.
 - In the first run, 42% of posts gave a salary, so pay results come from a smaller group of jobs.
-- Pay depends mostly on the place. On December 25, 2026, the middle salary was $132,500 for the 61 target
-  jobs open to the United States and $24,081 for the 20 others. So comparing roles or skills without
+- Pay depends mostly on the place. On December 25, 2026, the middle salary was $130,000 for the 63 target
+  jobs open to the United States or to anywhere, and $24,081 for the 18 others. So comparing roles or skills without
   looking at the place is misleading: see `questions/2c_pay_by_place.sql`.
 - Hourly pay is turned into a full-time year (2,080 hours), also for part-time jobs.
 - A skill counts when the post mentions it, even if it is only nice to have.
