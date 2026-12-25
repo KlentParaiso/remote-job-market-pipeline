@@ -7,7 +7,7 @@ create schema if not exists raw;   -- job posts, as the job boards sent them (mi
 -- One row per job board, per run. Answers "did it work today?"
 create table if not exists ops.pipeline_run (
     run_id        bigint generated always as identity primary key,
-    source        text        not null,
+    source        text        not null,   -- the job board, or 'cleaning'
     started_at    timestamptz not null default now(),
     finished_at   timestamptz,
     status        text        not null default 'running'
