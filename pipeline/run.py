@@ -1,7 +1,7 @@
 """Run the pipeline.
 
     python -m pipeline.run --dry-run   try the job boards, save nothing
-    python -m pipeline.run             collect and save to DATABASE_URL
+    python -m pipeline.run             collect, save to DATABASE_URL, and clean
 """
 
 import argparse
@@ -10,7 +10,7 @@ import sys
 
 import psycopg
 
-from pipeline import load
+from pipeline import clean, load
 from pipeline.sources import SOURCES, SourceError, collect, new_session
 
 
@@ -66,7 +66,28 @@ def run_source(connection, source, session):
             "rejected": rejected, "new": new, "edited": edited}
 
 
-def report(results):
+def run_cleaning(connection):
+    run_id = load.start_run(connection, "cleaning")
+    try:
+        clean.clean(connection)
+    except psycopg.Error as error:
+        connection.rollback()
+        message = str(error)[:500]
+        load.finish_run(connection, run_id, "failed", error=message)
+        return {"status": "failed", "error": message}
+    jobs, target, philippines, salary = clean.totals(connection)
+    load.finish_run(connection, run_id, "success", jobs)
+    return {"status": "success", "jobs": jobs, "target": target, "philippines": philippines,
+            "salary": salary, "checks": clean.checks(connection)}
+
+
+def is_healthy(results, cleaned):
+    return (all(r["status"] == "success" for r in results)
+            and cleaned["status"] == "success"
+            and not any(is_serious for _, _, is_serious, _ in cleaned["checks"]))
+
+
+def report(results, cleaned):
     lines = ["| Source | Status | Collected | Rejected | New | Edited |", "|---|---|---|---|---|---|"]
     for r in results:
         lines.append(f"| {r['source']} | {r['status']} | {r.get('fetched', '-')} "
@@ -77,6 +98,16 @@ def report(results):
         elif r["edited"] > r["fetched"] / 2:
             lines += ["", f"**Check {r['source']}:** most of its posts look edited. "
                           "Something in them may change on every download."]
+    if cleaned["status"] == "failed":
+        lines += ["", f"**Cleaning failed:** {cleaned['error']}"]
+    else:
+        lines += ["", f"**{cleaned['jobs']} clean jobs**, {cleaned['target']} of them in our target "
+                      f"roles. Of those, {cleaned['philippines']} are open to the Philippines and "
+                      f"{cleaned['salary']} give a salary we can use.",
+                  "", "| Quality check | Problems |", "|---|---|"]
+        for name, problems, is_serious, details in cleaned["checks"]:
+            lines.append(f"| {name} | {problems}{' **(serious)**' if is_serious else ''}"
+                         f"{': ' + details if details else ''} |")
     text = "\n".join(lines)
     print(text)
     summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -96,8 +127,9 @@ def main():
         session = new_session()
         # One job board failing must not stop the other one.
         results = [run_source(connection, source, session) for source in SOURCES]
-    report(results)
-    return 0 if all(r["status"] == "success" for r in results) else 1
+        cleaned = run_cleaning(connection)
+    report(results, cleaned)
+    return 0 if is_healthy(results, cleaned) else 1
 
 
 if __name__ == "__main__":
