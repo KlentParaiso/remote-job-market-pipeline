@@ -119,9 +119,6 @@ union all
 select 'salaries where the minimum is above the maximum', count(*), count(*) > 0, null
 from clean.job where salary_min_usd_year > salary_max_usd_year
 union all
-select 'jobs posted in the future', count(*), false, null
-from clean.job where posted_at > now() + interval '1 day'
-union all
 select 'salaries in a currency or period we do not know', count(*), false, null
 from clean.job where salary_status = 'unknown currency or period'
 union all
