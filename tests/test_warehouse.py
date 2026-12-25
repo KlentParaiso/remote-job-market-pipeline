@@ -274,6 +274,19 @@ def test_pay_by_role_and_skill(db):
     assert ask(db, "2b") == [("Python", 14, 40000), ("SQL", 14, 40000)]
 
 
+def test_pay_by_place(db):
+    places = {"US": (["United States", "Canada"], 100000), "world": ([], 50000), "Peru": (["Peru"], 20000),
+              "unknown": (None, 30000)}
+    jobs = [himalayas_job(f"{name}{n}", companyName=f"{name}{n}", locationRestrictions=countries,
+                          minSalary=salary, maxSalary=salary)
+            for name, (countries, salary) in places.items() for n in range(5)]
+    save_and_build(db, *jobs[:-1])   # the last group has 4 salaries: too few
+    assert ask(db, "2c") == [("United States (some also allow other countries)", 5, 100000),
+                             ("Anywhere", 5, 50000), ("Other countries only", 5, 20000)]
+    save_and_build(db, jobs[-1])
+    assert ask(db, "2c")[2] == ("Not given", 5, 30000)
+
+
 def test_open_to_the_philippines(db):
     save_and_build(db, himalayas_job(1), himalayas_job(2, companyName="B", locationRestrictions=["Peru"]),
                    himalayas_job(3, companyName="C", locationRestrictions=None),

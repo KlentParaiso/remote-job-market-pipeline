@@ -1,6 +1,7 @@
 -- Question 2: which roles pay more?
 -- The median is the middle salary, so one very high salary does not change it much.
 -- Roles with fewer than 5 salaries are left out: too few to say anything.
+-- Careful: the place matters more than the role. See 2c_pay_by_place.sql.
 
 select role,
        count(*) as jobs_with_salary,
