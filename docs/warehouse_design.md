@@ -8,7 +8,7 @@ steps in `warehouse/`, right after the cleaning, on every run.
 | Question | Query |
 |---|---|
 | 1. Which skills are asked for most, and is that changing? | [`1a`](../questions/1a_top_skills.sql), [`1b`](../questions/1b_skills_per_week.sql) |
-| 2. Which roles and skills pay more? | [`2a`](../questions/2a_pay_by_role.sql), [`2b`](../questions/2b_pay_by_skill.sql) |
+| 2. Which roles and skills pay more? | [`2a`](../questions/2a_pay_by_role.sql), [`2b`](../questions/2b_pay_by_skill.sql), [`2c`](../questions/2c_pay_by_place.sql) |
 | 3. How many jobs are open to people in the Philippines? | [`3`](../questions/3_open_to_philippines.sql) |
 | 4. Which companies keep hiring? | [`4`](../questions/4_companies_hiring.sql) |
 
