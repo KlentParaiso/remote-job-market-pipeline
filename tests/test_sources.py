@@ -1,15 +1,18 @@
 """The job boards are faked here, so these tests need no internet."""
 
 import time
+from datetime import datetime, timezone
 
 import pytest
 
 from pipeline import sources
 from pipeline.sources import SourceError, collect
 
+NOW = time.time()   # one moment for all sample jobs, so two copies of a job are really the same
+
 
 def days_ago(days):
-    return int(time.time() - days * 24 * 60 * 60)
+    return int(NOW - days * 24 * 60 * 60)
 
 
 def himalayas_job(number, **changes):
@@ -19,12 +22,13 @@ def himalayas_job(number, **changes):
            "seniority": ["Junior"], "locationRestrictions": ["Philippines"],
            "timezoneRestrictions": [8], "categories": ["Data Analyst"],
            "description": "<p>SQL and Python</p>", "pubDate": days_ago(0),
-           "expiryDate": 1800000000, "applicationLink": "https://himalayas.app/x"}
+           "expiryDate": days_ago(-60), "applicationLink": "https://himalayas.app/x"}
     return {**job, **changes}
 
 
 def remoteok_job(number, **changes):
-    job = {"id": str(number), "slug": "x", "epoch": 1798000000, "date": "2026-12-23T00:00:00+00:00",
+    posted = datetime.fromtimestamp(days_ago(2), timezone.utc)
+    job = {"id": str(number), "slug": "x", "epoch": days_ago(2), "date": posted.isoformat(),
            "company": "Acme", "position": "Data Engineer", "tags": ["python"], "location": "",
            "salary_min": 0, "salary_max": 0, "description": "x", "url": "https://remoteok.com/x"}
     return {**job, **changes}

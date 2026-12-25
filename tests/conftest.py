@@ -19,7 +19,7 @@ def db():
     if not URL:
         pytest.skip("TEST_DATABASE_URL is not set")
     with psycopg.connect(URL) as connection:
-        for schema in ("clean", "rules", "raw", "ops"):
+        for schema in ("warehouse", "clean", "rules", "raw", "ops"):
             connection.execute(f"drop schema if exists {schema} cascade")
         load.create_tables(connection)
         yield connection

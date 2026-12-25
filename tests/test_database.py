@@ -8,8 +8,7 @@ from tests.conftest import URL
 from tests.test_sources import (FakeResponse, FakeSession, applicant_note, himalayas_job,
                                 remoteok_job)
 
-NOTHING_CLEANED = {"status": "success", "jobs": 0, "target": 0, "philippines": 0, "salary": 0,
-                   "checks": []}
+NOTHING_YET = {"status": "success", "totals": (0, 0, 0, 0), "checks": []}
 
 
 def save(db, *jobs):
@@ -51,16 +50,16 @@ def test_downloading_remoteok_again_does_not_look_like_an_edit(db):
 
 def test_the_report_warns_when_most_posts_look_edited(capsys):
     result = {"source": "remoteok", "status": "success", "fetched": 100, "rejected": 0, "new": 3}
-    run.report([{**result, "edited": 50}], NOTHING_CLEANED)
+    run.report([{**result, "edited": 50}], NOTHING_YET, NOTHING_YET)
     assert "Check remoteok" not in capsys.readouterr().out
-    run.report([{**result, "edited": 97}], NOTHING_CLEANED)
+    run.report([{**result, "edited": 97}], NOTHING_YET, NOTHING_YET)
     assert "Check remoteok" in capsys.readouterr().out
 
 
 def test_a_new_logo_or_expiry_date_is_not_an_edit(db):
     save(db, himalayas_job(1))
-    assert save(db, himalayas_job(1, companyLogo="new.png", expiryDate=1900000000)) == (0, 0)
-    assert db.execute("select payload->>'expiryDate' from raw.job_posting").fetchone()[0] == "1900000000"
+    assert save(db, himalayas_job(1, companyLogo="new.png", expiryDate=1999999999)) == (0, 0)
+    assert db.execute("select payload->>'expiryDate' from raw.job_posting").fetchone()[0] == "1999999999"
 
 
 def test_odd_characters_are_stored(db):
@@ -94,9 +93,11 @@ def test_one_source_failing_does_not_stop_the_other(db, monkeypatch, tmp_path, c
                      "error from ops.pipeline_run order by run_id").fetchall()
     assert log == [("himalayas", "failed", None, None, None, None, "himalayas returned 0 jobs"),
                    ("remoteok", "success", 1, 2, 1, 0, None),
-                   ("cleaning", "success", 1, None, None, None, None)]
+                   ("cleaning", "success", 1, None, None, None, None),
+                   ("warehouse", "success", 1, None, None, None, None)]
     assert "himalayas returned 0 jobs" in summary.read_text()
     assert "**1 clean jobs**, 1 of them in our target roles" in summary.read_text()
+    assert "**Warehouse:** 1 jobs, 1 companies, 1 skills, 0 places." in summary.read_text()
 
 
 def test_a_database_error_saves_nothing_and_is_logged(db, monkeypatch):
