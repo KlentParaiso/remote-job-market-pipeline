@@ -17,8 +17,8 @@ flowchart LR
 | Part | Status |
 |---|---|
 | 1. Collect and store raw data | Running daily since December 25, 2026 |
-| 2. Clean the data | Next |
-| 3. Star schema warehouse ([design](docs/warehouse_design.md)) | Designing |
+| 2. Clean the data | Running daily since December 25, 2026 |
+| 3. Star schema warehouse ([design](docs/warehouse_design.md)) | Next |
 | 4. Power BI dashboard | Planned |
 
 ## What Part 1 handles
@@ -42,6 +42,35 @@ a different computer for every run.
 Left alone, this would have saved every RemoteOK post again each day. The collector now removes
 that note, a test repeats the problem, and the run report warns when most posts look edited.
 
+## What Part 2 does
+
+Every run cleans all the posts we have, in four SQL steps (`transform/`):
+
+1. **One row per job** in `clean.job`: role, level, company, dates, and a yearly salary in US dollars.
+2. **Skills** in `clean.job_skill`, found in the title and description.
+3. **Places** in `clean.job_location`, and whether the job is open to the Philippines.
+4. **Expired posts are removed.** Only the facts needed for statistics stay.
+
+The rules are plain lists that anyone can edit on GitHub. The next run applies a change to every
+post that has not expired.
+
+| List | What it decides |
+|---|---|
+| [`rules/role.csv`](rules/role.csv) | Which titles belong to which role. The first match wins. |
+| [`rules/skill.csv`](rules/skill.csv) | Which words count as which skill |
+| [`rules/currency.csv`](rules/currency.csv) | Exchange rates |
+| [`rules/location.csv`](rules/location.csv) | What RemoteOK's place names mean |
+
+Real posts are messy, so some rules exist because of posts we really found:
+
+- A "Chief of Staff" paid $1 an hour, and hourly pay saved as a yearly salary. Yearly pay under
+  $3,000 or over $600,000 is marked as `not plausible` and not used.
+- Broken characters from RemoteOK, which are repaired.
+- The same job posted twice. The later one is marked with `is_repost`.
+
+**Quality checks** run after every cleaning: `select * from clean.data_check;`. A serious problem
+makes the run fail, so GitHub sends an email. If a cleaning step fails, yesterday's tables stay.
+
 ## Set up
 
 1. **Database.** Create a free project on [Supabase](https://supabase.com). Use only letters
@@ -52,16 +81,21 @@ that note, a test repeats the problem, and the run report warns when most posts 
    and variables > Actions > New repository secret**, name it `DATABASE_URL`, and paste the string.
 4. **Run.** Open **Actions > Daily collection > Run workflow**.
 
-It then runs every day at about 7:17 AM Philippine time. GitHub turns schedules off after
-60 days without any activity in a public repository; you can turn it back on in the Actions tab.
+It then runs once a day. The schedule says 7:17 AM Philippine time, but GitHub can start it hours
+late: the first one started at 11:03 AM. That is fine, because each run reads back two days. GitHub
+turns schedules off after 60 days without any activity in a public repository; you can turn it back
+on in the Actions tab.
 
-Check the result in the Supabase SQL editor:
+Look at the result in the Supabase SQL editor:
 
 ```sql
-select source, status, rows_fetched, rows_new, rows_edited, started_at
-from ops.pipeline_run
-order by run_id desc;
+select title, company, salary_min_usd_year, salary_max_usd_year, posted_at
+from clean.job
+where role = 'Data Analyst' and open_to_philippines
+order by posted_at desc;
 ```
+
+`ops.pipeline_run` has the log of every run.
 
 ## Run it on your computer (optional)
 
@@ -75,17 +109,22 @@ python -m pipeline.run --dry-run
 ## Limits of this data
 
 - It follows the roles listed in `pipeline/sources.py`, not the whole remote job market.
-- The Himalayas search is broad. In the first run, about 4 in 10 of its posts had one of these
-  roles in the title, so Part 2 has to label the role of each post.
+- The Himalayas search is broad, so many posts are for other jobs. Part 2 labels the role of each
+  post, and `is_target_role` separates the ones this project is about.
 - It counts new posts, not open jobs. The job boards share their newest posts, so an older job can
   still be open without being seen again.
 - RemoteOK shares only its newest 100 posts, so a missed week cannot be recovered.
 - In the first run, 42% of posts gave a salary, so pay results come from a smaller group of jobs.
+- Hourly pay is turned into a full-time year (2,080 hours), also for part-time jobs.
+- A skill counts when the post mentions it, even if it is only nice to have.
+- Exchange rates do not update by themselves. `rules/currency.csv` says which day they are from.
 
 ## Data sources and rules
 
 Job data comes from [Himalayas](https://himalayas.app) and [Remote OK](https://remoteok.com).
 This project publishes totals and trends, not the job posts themselves. Raw posts stay in a
 private database and are never added to this repository. Himalayas asks that jobs are removed
-once they expire, so Part 2 will delete the text of expired posts and keep only the facts
-needed for statistics.
+once they expire, so the cleaning step deletes expired posts and keeps only the facts needed for
+statistics.
+
+Exchange rates: [Rates By Exchange Rate API](https://www.exchangerate-api.com).
