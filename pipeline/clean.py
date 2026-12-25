@@ -17,14 +17,19 @@ def load_rules(connection):
                 copy.write(content)
 
 
+def run_steps(connection, folder):
+    """Run every SQL file in a folder, in order. Call it inside a transaction."""
+    connection.execute("set local statement_timeout = '10min'")  # Supabase stops at 2 minutes
+    for step in sorted((PROJECT / folder).glob("*.sql")):
+        connection.execute(step.read_text(encoding="utf-8"))
+
+
 def clean(connection):
     """Run the steps in transform/ in order: all of them or none.
     If one fails, yesterday's clean tables stay as they were."""
     with connection.transaction():
-        connection.execute("set local statement_timeout = '10min'")  # Supabase stops at 2 minutes
         load_rules(connection)
-        for step in sorted((PROJECT / "transform").glob("*.sql")):
-            connection.execute(step.read_text(encoding="utf-8"))
+        run_steps(connection, "transform")
 
 
 def totals(connection):
