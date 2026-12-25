@@ -44,12 +44,13 @@ that note, a test repeats the problem, and the run report warns when most posts 
 
 ## What Part 2 does
 
-Every run cleans all the posts we have, in four SQL steps (`transform/`):
+Every run cleans all the posts we have, in five SQL steps (`transform/`):
 
 1. **One row per job** in `clean.job`: role, level, company, dates, and a yearly salary in US dollars.
 2. **Skills** in `clean.job_skill`, found in the title and description.
 3. **Places** in `clean.job_location`, and whether the job is open to the Philippines.
-4. **Expired posts are removed.** Only the facts needed for statistics stay.
+4. **Reposts** are marked, so one job is not counted twice.
+5. **Expired posts are removed.** Only the facts needed for statistics stay.
 
 The rules are plain lists that anyone can edit on GitHub. The next run applies a change to every
 post that has not expired.
@@ -66,7 +67,10 @@ Real posts are messy, so some rules exist because of posts we really found:
 - A "Chief of Staff" paid $1 an hour, and hourly pay saved as a yearly salary. Yearly pay under
   $3,000 or over $600,000 is marked as `not plausible` and not used.
 - Broken characters from RemoteOK, which are repaired.
-- The same job posted twice. The later one is marked with `is_repost`.
+- The same job posted twice. The later one is marked with `is_repost`, but only if it is for the same
+  country. Many companies post one title once per country, and those are separate jobs.
+- RemoteOK's "Asia" usually means one country, often India. So it does not count as open to the
+  Philippines: `open_to_philippines` stays empty.
 
 **Quality checks** run after every cleaning: `select * from clean.data_check;`. A serious problem
 makes the run fail, so GitHub sends an email. If a cleaning step fails, yesterday's tables stay.
