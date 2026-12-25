@@ -1,0 +1,94 @@
+skill,category,pattern
+SQL,Language,\mSQL\M
+Python,Language,\mPython\M
+R,Language,"(?c)(Python|SQL|SAS|Julia|MATLAB)[ ,/]+((or|and) )?R\M(?![&A-Za-z])|\mR[ ,/]+((or|and) )?(Python|SQL|SAS|Julia|MATLAB)\M|\mRStudio\M|\mR (programming|language)\M"
+Java,Language,\mJava\M
+JavaScript,Language,\m(JavaScript|JS)\M
+TypeScript,Language,\mTypeScript\M
+Scala,Language,\mScala\M
+Go,Language,"(?c)\mGolang\M|\mGo\M[ ,/]+((or|and) )?(Python|Java|Rust|TypeScript|Node|Kotlin)|(Python|Java|Rust|TypeScript|Node(\.js)?|Kotlin)[ ,/]+((or|and) )?Go\M"
+C#,Language,\mC#
+C++,Language,\mC\+\+
+SAS,Language,(?c)\mSAS\M
+PostgreSQL,Database,\mPostgres(QL)?\M
+MySQL,Database,\mMySQL\M
+SQL Server,Database,\m(SQL Server|MS ?SQL)\M
+MongoDB,Database,\mMongoDB\M
+Oracle,Database,\mOracle\M
+Snowflake,Data warehouse,\mSnowflake\M
+BigQuery,Data warehouse,\mBig ?Query\M
+Redshift,Data warehouse,\mRedshift\M
+Databricks,Data warehouse,\mDatabricks\M
+Microsoft Fabric,Data warehouse,\m(Microsoft|MS) Fabric\M
+ETL / ELT,Data engineering,\m(ETL|ELT)\M
+dbt,Data engineering,\mdbt\M
+Airflow,Data engineering,\mAirflow\M
+Spark,Data engineering,(?c)\m(Py)?Spark\M
+Kafka,Data engineering,\mKafka\M
+Fivetran,Data engineering,\mFivetran\M
+Azure Data Factory,Data engineering,\mData Factory\M
+SSIS / SSRS,Data engineering,\mSS(IS|RS|AS)\M
+Data modeling,Data engineering,data model|dimensional model|star schema
+Data warehousing,Data engineering,data ?warehous|lakehouse
+Data quality,Data engineering,\mdata quality\M
+AWS,Cloud and DevOps,\m(AWS|Amazon Web Services)\M
+Azure,Cloud and DevOps,\mAzure\M
+Google Cloud,Cloud and DevOps,\m(GCP|Google Cloud)\M
+Git,Cloud and DevOps,(?c)\mGit(Hub|Lab)?\M
+CI/CD,Cloud and DevOps,\mCI ?/ ?CD\M
+Docker,Cloud and DevOps,\mDocker\M
+Kubernetes,Cloud and DevOps,\m(Kubernetes|K8s)\M
+Terraform,Cloud and DevOps,\mTerraform\M
+APIs,Cloud and DevOps,\mAPIs?\M
+Excel,Analytics,(?c)\m(Microsoft|MS) Excel\M|\mExcel\M(?! (in|at|as|with|by|on|under)\M)
+Google Sheets,Analytics,\mGoogle Sheets?\M
+Power BI,Analytics,\mPower ?BI\M
+DAX / Power Query,Analytics,(?c)\mDAX\M|Power Query
+Tableau,Analytics,\mTableau\M
+Looker,Analytics,\mLooker\M
+Qlik,Analytics,\mQlik(View|Sense)?\M
+Alteryx,Analytics,\mAlteryx\M
+Dashboards,Analytics,\mdashboards?\M
+Statistics,Analytics,\mstatistic(s|al)\M
+A/B testing,Analytics,\mA/B.test|\mexperimentation\M
+Google Analytics,Analytics,\mGoogle Analytics\M|\mGA4\M
+pandas,Analytics,\mpandas\M
+Machine learning,AI,\mmachine learning\M
+PyTorch,AI,\mPyTorch\M
+TensorFlow,AI,\mTensorFlow\M
+scikit-learn,AI,\mscikit.?learn\M|\msklearn\M
+MLOps,AI,\m(MLOps|LLMOps|MLflow)\M
+LLMs,AI,\mLLMs?\M|large language model
+RAG,AI,(?c)\mRAG\M|[Rr]etrieval.[Aa]ugmented
+Vector databases,AI,\mvector (database|db|store)|\m(Pinecone|Weaviate|pgvector|Qdrant)\M
+LangChain / LangGraph,AI,\mLang(Chain|Graph)\M
+MCP,AI,(?c)\mMCP\M|Model Context Protocol
+AI agents,AI,\mAI agents?\M|\magentic\M
+Prompt engineering,AI,\mprompt (engineering|design)\M
+AI coding tools,AI,(?c)\m(Copilot|Cursor|Claude Code|Codex|Windsurf)\M
+n8n,Automation,\mn8n\M
+Zapier,Automation,\mZapier\M
+Make,Automation,"(?c)\mMake\.com|\mIntegromat\M|(Zapier|n8n)[^.]{0,30}\mMake\M|\mMake\M[^.]{0,30}(Zapier|n8n)"
+Power Automate,Automation,\mPower Automate\M
+UiPath,Automation,\mUiPath\M
+RPA,Automation,\mRPA\M|robotic process automation
+Amazon Seller / Vendor Central,E-commerce,\m(Seller|Vendor) Central\M
+Shopify,E-commerce,\mShopify\M
+Walmart Marketplace,E-commerce,\mWalmart (Marketplace|Seller)
+eBay,E-commerce,\meBay\M
+TikTok Shop,E-commerce,\mTik ?Tok Shop\M
+WooCommerce / Magento,E-commerce,\m(WooCommerce|Magento|Adobe Commerce)\M
+Product listings,E-commerce,\mproduct listings?\M|listing optimi.ation
+Klaviyo,E-commerce,\mKlaviyo\M
+SEO,E-commerce,\mSEO\M
+Google Ads / PPC,E-commerce,\m(Google Ads|PPC|Amazon Ads)\M
+Salesforce,Business tools,\mSalesforce\M
+HubSpot,Business tools,\mHubSpot\M
+CRM,Business tools,\mCRM\M
+SAP,Business tools,(?c)\mSAP\M
+NetSuite,Business tools,\mNetSuite\M
+ERP,Business tools,\mERP\M
+ServiceNow,Business tools,\mServiceNow\M
+Zendesk,Business tools,\mZendesk\M
+Jira,Business tools,\mJira\M
+Agile / Scrum,Business tools,(?c)\m(Agile|Scrum|SCRUM)\M

@@ -1,6 +1,7 @@
 # Warehouse design (draft)
 
-The warehouse turns raw job posts into tables that answer questions quickly.
+The warehouse turns the clean job posts into tables that answer questions quickly. The cleaning
+itself is built: see `rules/` and `transform/`.
 
 ## Questions it must answer
 
@@ -59,8 +60,9 @@ date they were posted.
 ## Rules for cleaning
 
 - Salary: compare only after converting to USD per year. Real posts mix yearly, monthly and hourly
-  pay, in USD, EUR, GBP, CAD, BRL, PHP and VND. `0` means "not given", not free work.
+  pay, in USD, EUR, GBP, CAD, BRL, INR, PHP and VND. `0` means "not given", not free work.
 - Role: label it from the title, because the job board search also returns many other jobs.
 - RemoteOK text has broken characters (`â` where an apostrophe or dash should be). Repair them.
 - Empty `locationRestrictions` on Himalayas means worldwide, not unknown.
-- The same job on two boards is kept as two rows for now, and marked as a possible duplicate.
+- The same company posting the same title again within 60 days is one job. The later post is kept,
+  but marked with `is_repost` so it is not counted twice.

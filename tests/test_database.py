@@ -1,25 +1,15 @@
-"""These run on a real PostgreSQL. Set TEST_DATABASE_URL to an EMPTY test database."""
+"""Saving raw posts. These need a database: see conftest.py."""
 
-import os
-
-import psycopg
 import pytest
 
 from pipeline import load, run
 from pipeline.sources import Posting, SourceError
+from tests.conftest import URL
 from tests.test_sources import (FakeResponse, FakeSession, applicant_note, himalayas_job,
                                 remoteok_job)
 
-URL = os.environ.get("TEST_DATABASE_URL")
-pytestmark = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL is not set")
-
-
-@pytest.fixture
-def db():
-    with psycopg.connect(URL) as connection:
-        connection.execute("drop schema if exists raw cascade; drop schema if exists ops cascade")
-        load.create_tables(connection)
-        yield connection
+NOTHING_CLEANED = {"status": "success", "jobs": 0, "target": 0, "philippines": 0, "salary": 0,
+                   "checks": []}
 
 
 def save(db, *jobs):
@@ -61,9 +51,9 @@ def test_downloading_remoteok_again_does_not_look_like_an_edit(db):
 
 def test_the_report_warns_when_most_posts_look_edited(capsys):
     result = {"source": "remoteok", "status": "success", "fetched": 100, "rejected": 0, "new": 3}
-    run.report([{**result, "edited": 50}])
+    run.report([{**result, "edited": 50}], NOTHING_CLEANED)
     assert "Check remoteok" not in capsys.readouterr().out
-    run.report([{**result, "edited": 97}])
+    run.report([{**result, "edited": 97}], NOTHING_CLEANED)
     assert "Check remoteok" in capsys.readouterr().out
 
 
@@ -103,8 +93,10 @@ def test_one_source_failing_does_not_stop_the_other(db, monkeypatch, tmp_path, c
     log = db.execute("select source, status, rows_fetched, rows_rejected, rows_new, rows_edited, "
                      "error from ops.pipeline_run order by run_id").fetchall()
     assert log == [("himalayas", "failed", None, None, None, None, "himalayas returned 0 jobs"),
-                   ("remoteok", "success", 1, 2, 1, 0, None)]
+                   ("remoteok", "success", 1, 2, 1, 0, None),
+                   ("cleaning", "success", 1, None, None, None, None)]
     assert "himalayas returned 0 jobs" in summary.read_text()
+    assert "**1 clean jobs**, 1 of them in our target roles" in summary.read_text()
 
 
 def test_a_database_error_saves_nothing_and_is_logged(db, monkeypatch):
