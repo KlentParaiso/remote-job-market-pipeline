@@ -64,5 +64,5 @@ date they were posted.
 - Role: label it from the title, because the job board search also returns many other jobs.
 - RemoteOK text has broken characters (`â` where an apostrophe or dash should be). Repair them.
 - Empty `locationRestrictions` on Himalayas means worldwide, not unknown.
-- The same company posting the same title again within 60 days is one job. The later post is kept,
-  but marked with `is_repost` so it is not counted twice.
+- The same company posting the same title again within 60 days, for the same country, is one job.
+  The later post is kept, but marked with `is_repost` so it is not counted twice.
