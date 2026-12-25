@@ -114,6 +114,9 @@ def test_remoteok_salary_of_zero_means_not_given(db):
     ("Make sure our spark never fades, and go further", set()),
     ("PySpark on Databricks", {"Spark", "Databricks"}),
     ("PostgreSQL or SQL Server", {"PostgreSQL", "SQL Server", "SQL"}),
+    ("Databases such as SQL Server, Oracle and MySQL", {"SQL Server", "SQL", "Oracle", "MySQL"}),
+    ("Trusted by Adobe, eBay, JPMorgan Chase, Oracle, the BBC", set()),
+    ("Sell on Amazon, Shopify, eBay and more", {"Shopify", "eBay"}),
     ("Seller Central, product listings and PPC",
      {"Amazon Seller / Vendor Central", "Product listings", "Google Ads / PPC"}),
 ])
@@ -139,7 +142,7 @@ def test_himalayas_places(db, countries, open_to_philippines, places):
 @pytest.mark.parametrize("text, open_to_philippines, places", [
     ("Worldwide", True, ["Anywhere"]),
     ("US Only", False, ["United States"]),
-    ("Asia", True, ["Asia"]),
+    ("Asia", None, ["Asia"]),   # usually one country in Asia, so we do not know
     ("", None, []),
 ])
 def test_remoteok_places(db, text, open_to_philippines, places):
@@ -214,12 +217,14 @@ def test_a_broken_rule_leaves_yesterdays_tables_alone(db, monkeypatch, tmp_path)
 
 
 def test_reposts_are_marked(db):
+    in_the_us = {"title": "Lead Engineer", "locationRestrictions": ["United States"]}
     save_and_clean(db,
-                   himalayas_job(1, title="Data Analyst", pubDate=days_ago(100)),
-                   himalayas_job(2, title="Data Analyst", pubDate=days_ago(30)),   # 70 days later: new
-                   remoteok_job(3, position="data analyst ", company="ACME"),      # other board, same job
-                   himalayas_job(4, title="Data Analyst", companyName="Other"))
-    assert rows(db, "select source_job_id from clean.job where is_repost") == [("3",)]
+                   himalayas_job(1, **in_the_us, pubDate=days_ago(100)),
+                   himalayas_job(2, **in_the_us, pubDate=days_ago(30)),    # 70 days later: a new job
+                   himalayas_job(3, **in_the_us, companyName="Other"),
+                   himalayas_job(4, title="Lead Engineer", locationRestrictions=["Philippines"]),
+                   remoteok_job(5, position="lead engineer ", company="ACME", location="US Only"))
+    assert rows(db, "select source_job_id from clean.job where is_repost") == [("5",)]
 
 
 def test_an_expired_post_is_removed_but_its_facts_stay(db):
