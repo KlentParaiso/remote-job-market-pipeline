@@ -103,18 +103,3 @@ set title = excluded.title, company = excluded.company, role = excluded.role,
     open_to_philippines = excluded.open_to_philippines, repost_key = excluded.repost_key,
     url = excluded.url, first_seen_at = least(job.first_seen_at, excluded.first_seen_at),
     last_seen_at = greatest(job.last_seen_at, excluded.last_seen_at);
-
--- The same company posting the same title again within 60 days is a repost, not a new job.
-with checked as (
-    select job_id, exists (
-               select 1 from clean.job earlier
-               where earlier.repost_key = later.repost_key
-                 and (earlier.posted_at, earlier.job_id) < (later.posted_at, later.job_id)
-                 and earlier.posted_at > later.posted_at - interval '60 days'
-           ) as is_repost
-    from clean.job later
-)
-update clean.job
-set is_repost = checked.is_repost
-from checked
-where checked.job_id = job.job_id and checked.is_repost <> job.is_repost;
