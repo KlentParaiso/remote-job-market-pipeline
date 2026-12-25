@@ -89,7 +89,7 @@ flowchart LR
     F --- BL[bridge_job_location] --- L[dim_location]
 ```
 
-It answers four questions. Each has its own query in [`questions/`](questions):
+It answers four questions, with the queries in [`questions/`](questions):
 
 1. Which skills are asked for most, and is that changing?
 2. Which roles and skills pay more?
@@ -149,6 +149,9 @@ python -m pipeline.run --dry-run
   still be open without being seen again.
 - RemoteOK shares only its newest 100 posts, so a missed week cannot be recovered.
 - In the first run, 42% of posts gave a salary, so pay results come from a smaller group of jobs.
+- Pay depends mostly on the place. On December 25, 2026, the middle salary was $132,500 for the 61 target
+  jobs open to the United States and $24,081 for the 20 others. So comparing roles or skills without
+  looking at the place is misleading: see `questions/2c_pay_by_place.sql`.
 - Hourly pay is turned into a full-time year (2,080 hours), also for part-time jobs.
 - A skill counts when the post mentions it, even if it is only nice to have.
 - `open_to_philippines` comes from the place the job board gives. The post itself can say something else,
